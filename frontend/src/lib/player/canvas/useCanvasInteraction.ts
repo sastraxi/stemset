@@ -1,21 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { useZoomGestures } from "@/hooks/useZoomGestures";
+import { useZoomControls } from "./useZoomControls";
+import { type RangeSelectionContextValue } from "@/contexts/RangeSelectionContext";
 
 export type DragMode = "seek" | "select" | null;
-
-export interface RangeSelectionContext {
-  selection: { startSec: number | null; endSec: number | null };
-  setRange: (startSec: number, endSec: number) => void;
-  setIsSelecting: (isSelecting: boolean) => void;
-}
 
 export interface CanvasInteractionOptions {
   canvasRef: React.RefObject<HTMLCanvasElement>;
   duration: number;
   onSeek?: (time: number) => void;
   onPreview?: (time: number | null) => void;
-  rangeSelection?: RangeSelectionContext | null;
+  rangeSelection?: RangeSelectionContextValue | null;
   dragThreshold?: number; // Pixels to drag before it counts as a drag (default: 5)
   onRenderRequest?: () => void; // Callback to trigger a canvas re-render
+  // Zoom support
+  onZoomChange?: (scale: number, offset: number) => void;
+  zoomScale?: number;
+  zoomOffset?: number;
+  enableZoom?: boolean;
 }
 
 export interface CanvasInteractionResult {
@@ -23,6 +25,9 @@ export interface CanvasInteractionResult {
   handleMouseDown: (e: React.MouseEvent | React.TouchEvent) => void;
   handleMouseMove: (e: React.MouseEvent | React.TouchEvent) => void;
   handleMouseUp: () => void;
+  // Zoom event handlers (optional)
+  handleWheel?: (e: React.WheelEvent) => void;
+  handleKeyDown?: (e: React.KeyboardEvent) => void;
 }
 
 /**
@@ -36,13 +41,52 @@ export function useCanvasInteraction({
   rangeSelection,
   dragThreshold = 5,
   onRenderRequest,
+  onZoomChange,
+  zoomScale = 1.0,
+  zoomOffset = 0,
+  enableZoom = true,
 }: CanvasInteractionOptions): CanvasInteractionResult {
   const [isDragging, setIsDragging] = useState(false);
   const [dragMode, setDragMode] = useState<DragMode>(null);
   const dragStartPos = useRef<{ x: number; time: number } | null>(null);
   const lastPreviewTime = useRef<number | null>(null);
 
-  // Convert client X position to seek time
+  // Zoom controls for keyboard and wheel
+  const zoomControls = useZoomControls({
+    onZoomChange,
+    minScale: 0.1,
+    maxScale: 10,
+  });
+
+  // Mobile zoom gestures
+  const zoomGestures = useZoomGestures({
+    element: canvasRef,
+    enabled: enableZoom,
+    onZoom: (scale, centerX, _centerY) => {
+      // Convert centerX from normalized coordinates to zoom offset
+      const viewWidth = 1 / scale;
+      const newOffset = centerX - viewWidth / 2;
+      const clampedOffset = Math.max(0, Math.min(1 - viewWidth, newOffset));
+      onZoomChange?.(scale, clampedOffset);
+    },
+    onPan: (deltaX, _deltaY) => {
+      // Convert pan delta to zoom offset delta
+      const viewWidth = 1 / zoomScale;
+      const offsetDelta = -deltaX; // Negative because pan left should decrease offset
+      const newOffset = Math.max(
+        0,
+        Math.min(1 - viewWidth, zoomOffset + offsetDelta),
+      );
+      onZoomChange?.(zoomScale, newOffset);
+    },
+  });
+
+  // Sync zoom gestures with current scale
+  useEffect(() => {
+    zoomGestures.setCurrentScale(zoomScale);
+  }, [zoomScale, zoomGestures]);
+
+  // Convert client X position to seek time, accounting for zoom
   const getSeekTime = useCallback(
     (clientX: number): number | null => {
       const canvas = canvasRef.current;
@@ -50,10 +94,15 @@ export function useCanvasInteraction({
 
       const rect = canvas.getBoundingClientRect();
       const x = clientX - rect.left;
-      const progress = Math.max(0, Math.min(x / rect.width, 1));
-      return progress * duration;
+
+      // Apply zoom transform to get actual time position
+      const viewWidth = 1 / zoomScale;
+      const localProgress = Math.max(0, Math.min(x / rect.width, 1));
+      const globalProgress = zoomOffset + localProgress * viewWidth;
+
+      return Math.max(0, Math.min(globalProgress * duration, duration));
     },
-    [canvasRef, duration],
+    [canvasRef, duration, zoomScale, zoomOffset],
   );
 
   const handleMouseDown = useCallback(
@@ -106,7 +155,7 @@ export function useCanvasInteraction({
 
       // Handle based on mode
       if (dragMode === "select" && rangeSelection) {
-        rangeSelection.setRange(dragStartPos.current.time, seekTime);
+        rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
       } else if (dragMode === "seek") {
         lastPreviewTime.current = seekTime;
         onPreview?.(seekTime);
@@ -132,7 +181,11 @@ export function useCanvasInteraction({
         onPreview?.(null);
       }
       // Commit seek
-      else if (dragMode === "seek" && onSeek && lastPreviewTime.current !== null) {
+      else if (
+        dragMode === "seek" &&
+        onSeek &&
+        lastPreviewTime.current !== null
+      ) {
         onSeek(lastPreviewTime.current);
         lastPreviewTime.current = null;
         onPreview?.(null);
@@ -148,7 +201,15 @@ export function useCanvasInteraction({
       setDragMode(null);
       dragStartPos.current = null;
     }
-  }, [isDragging, dragMode, onSeek, onPreview, rangeSelection, canvasRef, onRenderRequest]);
+  }, [
+    isDragging,
+    dragMode,
+    onSeek,
+    onPreview,
+    rangeSelection,
+    canvasRef,
+    onRenderRequest,
+  ]);
 
   // Global event handlers for dragging outside canvas
   useEffect(() => {
@@ -175,7 +236,7 @@ export function useCanvasInteraction({
 
       // Handle based on mode
       if (dragMode === "select" && rangeSelection) {
-        rangeSelection.setRange(dragStartPos.current.time, seekTime);
+        rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
       } else if (dragMode === "seek") {
         lastPreviewTime.current = seekTime;
         onPreview?.(seekTime);
@@ -206,7 +267,7 @@ export function useCanvasInteraction({
 
       // Handle based on mode
       if (dragMode === "select" && rangeSelection) {
-        rangeSelection.setRange(dragStartPos.current.time, seekTime);
+        rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
       } else if (dragMode === "seek") {
         lastPreviewTime.current = seekTime;
         onPreview?.(seekTime);
@@ -245,5 +306,8 @@ export function useCanvasInteraction({
     handleMouseDown,
     handleMouseMove,
     handleMouseUp,
+    // Zoom event handlers
+    handleWheel: enableZoom ? zoomControls.handleWheel : undefined,
+    handleKeyDown: enableZoom ? zoomControls.handleKeyDown : undefined,
   };
 }

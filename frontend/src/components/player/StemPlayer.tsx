@@ -19,6 +19,7 @@ import { ParametricEqPanel } from "@/components/effects/ParametricEqPanel";
 import { ReverbPanel } from "@/components/effects/ReverbPanel";
 import { DeleteConfirmationModal } from "@/components/modals/DeleteConfirmationModal";
 import { Spinner } from "@/components/ui/spinner";
+import { ZoomIndicator } from "@/components/ui/ZoomIndicator";
 import type { RangeSelection } from "@/contexts/RangeSelectionContext";
 import { useAudioSession } from "@/hooks/useAudioSession";
 import { useClipDetector } from "@/hooks/useClipDetector";
@@ -355,7 +356,7 @@ export const StemPlayer = forwardRef<StemPlayerHandle, StemPlayerProps>(
         console.info("Effects", effectsConfig);
         console.info("Stems", snapshot.stems);
         console.groupEnd();
-      } catch (e) {
+      } catch {
         // eslint-disable-next-line no-console
         console.log("StemPlayer snapshot", snapshot);
       }
@@ -437,6 +438,9 @@ export const StemPlayer = forwardRef<StemPlayerHandle, StemPlayerProps>(
             style={{ "--stem-count": stemOrder.length } as React.CSSProperties}
           >
             <div className="waveforms-section">
+              {/* Zoom Indicator */}
+              <ZoomIndicator position="top-left" />
+
               {/* Ruler row */}
               <div className="waveform-row" ref={containerRef}>
                 <div className="waveform-controls">

@@ -5,6 +5,7 @@ import {
 } from "@/contexts/RangeSelectionContext";
 import { STEM_COLORS } from "@/lib/player/audio/constants";
 import { loadWaveformImage } from "@/lib/player/canvas/imageLoader";
+import { useCanvasInteraction } from "@/lib/player/canvas/useCanvasInteraction";
 import {
   calculateClipBounds,
   drawCursor,
@@ -60,6 +61,16 @@ export function WaveformVisualization({
   // Try to use range selection context if available (optional - not all uses need it)
   const rangeSelection: RangeSelectionContextValue | null = useRangeSelection();
 
+  // Canvas interaction for zoom and drag
+  const interaction = useCanvasInteraction({
+    canvasRef,
+    duration,
+    onSeek,
+    onPreview,
+    rangeSelection,
+    enableZoom: true,
+  });
+
   // Load waveform image with authentication
   useEffect(() => {
     if (!waveformUrl) {
@@ -99,7 +110,10 @@ export function WaveformVisualization({
     if (!container) return;
 
     // Set canvas size to match container (responsive)
-    const rect = container.parentElement!.getBoundingClientRect();
+    const parentElement = container.parentElement;
+    if (!parentElement) return;
+
+    const rect = parentElement.getBoundingClientRect();
     const dpr = window.devicePixelRatio || 1;
 
     // Skip rendering if container has no dimensions yet
@@ -294,7 +308,7 @@ export function WaveformVisualization({
     // Handle based on mode
     if (dragMode === "select" && rangeSelection) {
       // Update range selection
-      rangeSelection.setRange(dragStartPos.current.time, seekTime);
+      rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
     } else if (dragMode === "seek" && onPreview) {
       // Update preview for seeking
       onPreview(seekTime);
@@ -363,7 +377,7 @@ export function WaveformVisualization({
 
         // Handle based on mode
         if (dragMode === "select" && rangeSelection) {
-          rangeSelection.setRange(dragStartPos.current.time, seekTime);
+          rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
         } else if (dragMode === "seek" && onPreview) {
           onPreview(seekTime);
         }
@@ -391,7 +405,7 @@ export function WaveformVisualization({
 
         // Handle based on mode
         if (dragMode === "select" && rangeSelection) {
-          rangeSelection.setRange(dragStartPos.current.time, seekTime);
+          rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
         } else if (dragMode === "seek" && onPreview) {
           onPreview(seekTime);
         }
@@ -442,6 +456,7 @@ export function WaveformVisualization({
       <canvas
         ref={canvasRef}
         className="waveform-canvas"
+        tabIndex={0} // Make focusable for keyboard zoom
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -449,6 +464,8 @@ export function WaveformVisualization({
         onTouchStart={handleMouseDown}
         onTouchMove={handleMouseMove}
         onTouchEnd={handleMouseUp}
+        onWheel={interaction.handleWheel}
+        onKeyDown={interaction.handleKeyDown}
       />
     </div>
   );

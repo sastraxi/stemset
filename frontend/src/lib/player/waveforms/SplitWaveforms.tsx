@@ -1,5 +1,5 @@
 import { WaveformVisualization } from "@/components/player/WaveformVisualization";
-import type { RangeSelectionContext } from "@/lib/player/canvas/useCanvasInteraction";
+import type { RangeSelectionContextValue } from "@/contexts/RangeSelectionContext";
 
 export interface StemWaveformData {
   stemType: string;
@@ -13,7 +13,7 @@ export interface SplitWaveformsProps {
   previewTime?: number;
   onSeek?: (time: number) => void;
   onPreview?: (time: number | null) => void;
-  rangeSelection?: RangeSelectionContext | null;
+  rangeSelection?: RangeSelectionContextValue | null;
   startTimeSec?: number;
   endTimeSec?: number;
   fullDuration?: number;

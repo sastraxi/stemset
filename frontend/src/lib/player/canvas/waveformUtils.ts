@@ -1,6 +1,14 @@
 import { CURSOR_COLOR, SELECTION_COLOR } from "../audio/constants";
 
 /**
+ * Zoom transform for scaling and panning waveform rendering
+ */
+export interface ZoomTransform {
+  scale: number; // Zoom scale (1.0 = normal, 2.0 = 200% zoom)
+  offsetPx: number; // Pan offset in pixels
+}
+
+/**
  * Clip bounds for rendering a portion of a waveform image
  */
 export interface ClipBounds {
@@ -153,6 +161,60 @@ export function drawRetrofunkCursor(
     ctx.stroke();
     colorIndex++;
   }
+}
+
+/**
+ * Apply zoom transform to canvas context for zoomed rendering
+ */
+export function applyZoomTransform(
+  ctx: CanvasRenderingContext2D,
+  zoom: ZoomTransform,
+): void {
+  // Save current transform
+  ctx.save();
+
+  // Apply zoom transform: scale horizontally and translate
+  ctx.setTransform(zoom.scale, 0, 0, 1, zoom.offsetPx, 0);
+}
+
+/**
+ * Restore canvas context after zoom transform
+ */
+export function restoreZoomTransform(ctx: CanvasRenderingContext2D): void {
+  ctx.restore();
+}
+
+/**
+ * Calculate which portion of the audio is visible given zoom/pan state
+ */
+export function calculateVisibleTimeRange(
+  duration: number,
+  zoom: ZoomTransform,
+  canvasWidth: number,
+): { startTime: number; endTime: number } {
+  const viewWidthInOriginal = canvasWidth / zoom.scale;
+  const startOffset = -zoom.offsetPx / zoom.scale;
+  const startTime = Math.max(0, (startOffset / canvasWidth) * duration);
+  const endTime = Math.min(
+    duration,
+    startTime + (viewWidthInOriginal / canvasWidth) * duration,
+  );
+
+  return { startTime, endTime };
+}
+
+/**
+ * Calculate zoom transform parameters from zoom context state
+ */
+export function calculateZoomTransform(
+  canvasWidth: number,
+  zoomScale: number,
+  zoomOffset: number,
+): ZoomTransform {
+  return {
+    scale: zoomScale,
+    offsetPx: -zoomOffset * canvasWidth * zoomScale,
+  };
 }
 
 /**

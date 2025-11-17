@@ -4,6 +4,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useMemo,
   useState,
 } from "react";
 
@@ -14,9 +15,9 @@ export interface RangeSelection {
 
 export interface RangeSelectionContextValue {
   selection: RangeSelection;
-  setInPoint: (timeSec: number) => void;
-  setOutPoint: (timeSec: number) => void;
-  setRange: (startSec: number, endSec: number) => void;
+  setInPoint: (timeSec: number, duration: number) => void;
+  setOutPoint: (timeSec: number, duration: number) => void;
+  setRange: (startSec: number, endSec: number, duration: number) => void;
   clearSelection: () => void;
   isSelecting: boolean;
   setIsSelecting: (selecting: boolean) => void;
@@ -28,13 +29,11 @@ const RangeSelectionContext = createContext<RangeSelectionContextValue | null>(
 
 interface RangeSelectionProviderProps {
   children: ReactNode;
-  duration: number;
   enabled?: boolean;
 }
 
 export function RangeSelectionProvider({
   children,
-  duration,
   enabled = true,
 }: RangeSelectionProviderProps) {
   const [selection, setSelection] = useState<RangeSelection>({
@@ -43,8 +42,9 @@ export function RangeSelectionProvider({
   });
   const [isSelecting, setIsSelecting] = useState(false);
 
+  // Functions no longer depend on duration - clamp when called
   const setInPoint = useCallback(
-    (timeSec: number) => {
+    (timeSec: number, duration: number) => {
       const clampedTime = Math.max(0, Math.min(duration, timeSec));
       setSelection((prev) => {
         // If out-point exists and new in-point is after it, adjust out-point
@@ -60,11 +60,11 @@ export function RangeSelectionProvider({
         };
       });
     },
-    [duration],
+    [],
   );
 
   const setOutPoint = useCallback(
-    (timeSec: number) => {
+    (timeSec: number, duration: number) => {
       const clampedTime = Math.max(0, Math.min(duration, timeSec));
       setSelection((prev) => {
         // If in-point exists and new out-point is before it, adjust in-point
@@ -87,11 +87,11 @@ export function RangeSelectionProvider({
         };
       });
     },
-    [duration],
+    [],
   );
 
   const setRange = useCallback(
-    (startSec: number, endSec: number) => {
+    (startSec: number, endSec: number, duration: number) => {
       const clampedStart = Math.max(0, Math.min(duration, startSec));
       const clampedEnd = Math.max(0, Math.min(duration, endSec));
       setSelection({
@@ -99,7 +99,7 @@ export function RangeSelectionProvider({
         endSec: Math.max(clampedStart, clampedEnd),
       });
     },
-    [duration],
+    [],
   );
 
   const clearSelection = useCallback(() => {
@@ -127,7 +127,7 @@ export function RangeSelectionProvider({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [enabled]);
 
-  const value: RangeSelectionContextValue = {
+  const value: RangeSelectionContextValue = useMemo(() => ({
     selection,
     setInPoint,
     setOutPoint,
@@ -135,7 +135,15 @@ export function RangeSelectionProvider({
     clearSelection,
     isSelecting,
     setIsSelecting,
-  };
+  }), [
+    selection,
+    setInPoint,
+    setOutPoint,
+    setRange,
+    clearSelection,
+    isSelecting,
+    setIsSelecting,
+  ]);
 
   return (
     <RangeSelectionContext.Provider value={value}>

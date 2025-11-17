@@ -40,6 +40,5 @@ export type { FullRulerProps } from "./rulers/FullRuler";
 export { useCanvasRenderer } from "./canvas/useCanvasRenderer";
 export { useCanvasInteraction } from "./canvas/useCanvasInteraction";
 export type {
-  RangeSelectionContext,
   DragMode,
 } from "./canvas/useCanvasInteraction";

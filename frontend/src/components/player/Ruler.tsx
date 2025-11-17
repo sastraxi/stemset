@@ -284,7 +284,7 @@ export function Ruler({
     // Handle based on mode
     if (dragMode === "select" && rangeSelection) {
       // Update range selection
-      rangeSelection.setRange(dragStartPos.current.time, seekTime);
+      rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
     } else if (dragMode === "seek" && onPreview) {
       // Update preview for seeking
       onPreview(seekTime);
@@ -353,7 +353,7 @@ export function Ruler({
 
         // Handle based on mode
         if (dragMode === "select" && rangeSelection) {
-          rangeSelection.setRange(dragStartPos.current.time, seekTime);
+          rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
         } else if (dragMode === "seek" && onPreview) {
           onPreview(seekTime);
         }
@@ -381,7 +381,7 @@ export function Ruler({
 
         // Handle based on mode
         if (dragMode === "select" && rangeSelection) {
-          rangeSelection.setRange(dragStartPos.current.time, seekTime);
+          rangeSelection.setRange(dragStartPos.current.time, seekTime, duration);
         } else if (dragMode === "seek" && onPreview) {
           onPreview(seekTime);
         }

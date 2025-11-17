@@ -6,7 +6,7 @@ import {
 } from "../../../hooks/useStemPlayer";
 import { FullRuler } from "../rulers/FullRuler";
 import { SplitWaveforms } from "../waveforms/SplitWaveforms";
-import type { RangeSelectionContext } from "../canvas/useCanvasInteraction";
+import type { RangeSelectionContextValue } from "@/contexts/RangeSelectionContext";
 
 export interface UseRecordingPlayerOptions {
   profileName: string;
@@ -17,7 +17,7 @@ export interface UseRecordingPlayerOptions {
   startTimeSec?: number;
   endTimeSec?: number;
   disablePositionPersistence?: boolean;
-  rangeSelection?: RangeSelectionContext | null;
+  rangeSelection?: RangeSelectionContextValue | null;
 }
 
 export interface RecordingPlayerAPI extends UseStemPlayerResult {

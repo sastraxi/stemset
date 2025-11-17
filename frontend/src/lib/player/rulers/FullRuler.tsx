@@ -1,5 +1,5 @@
 import { Ruler } from "@/components/player/Ruler";
-import type { RangeSelectionContext } from "@/lib/player/canvas/useCanvasInteraction";
+import type { RangeSelectionContextValue } from "@/contexts/RangeSelectionContext";
 
 export interface FullRulerProps {
   currentTime: number;
@@ -7,7 +7,7 @@ export interface FullRulerProps {
   previewTime?: number;
   onSeek?: (time: number) => void;
   onPreview?: (time: number | null) => void;
-  rangeSelection?: RangeSelectionContext | null;
+  rangeSelection?: RangeSelectionContextValue | null;
   height?: number; // Default: 48px
   className?: string;
 }
